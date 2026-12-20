@@ -1,0 +1,4 @@
+* text=auto eol=lf
+stable/** -text
+*.torrent binary
+*.sig binary

@@ -1,0 +1,10 @@
+*
+!/.gitattributes
+!/.gitignore
+!/README.md
+!/stable/
+!/stable/index.json
+!/stable/index.sig
+!/stable/manifest.json
+!/stable/catalog.json
+!/stable/*.torrent
