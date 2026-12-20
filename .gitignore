@@ -11,3 +11,6 @@
 !/ma-client/
 !/ma-client/ma-client-index.json
 !/ma-client/ma-client-index.sig
+!/resources/
+!/resources/index.json
+!/resources/index.sig

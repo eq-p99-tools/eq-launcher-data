@@ -1,5 +1,6 @@
 * text=auto eol=lf
 stable/** -text
 ma-client/** -text
+resources/** -text
 *.torrent binary
 *.sig binary
