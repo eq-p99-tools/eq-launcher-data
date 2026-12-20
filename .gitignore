@@ -8,3 +8,6 @@
 !/stable/manifest.json
 !/stable/catalog.json
 !/stable/*.torrent
+!/ma-client/
+!/ma-client/ma-client-index.json
+!/ma-client/ma-client-index.sig

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "version": 1,
+  "key_id": "ma-2026-12",
+  "issued_at": 1797758028,
+  "expires_at": 1800350028,
+  "release": "0.1.0",
+  "notes": "Requires the x64 Visual C++ runtime and a separate game installation.",
+  "assets": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "name": "eq-client-v0.1.0-x86_64-pc-windows-msvc.exe",
+      "size": 132730880,
+      "sha256": "8d0110557d15eae3d3c6c4039e1b70e207ecaa899b80c6397861d4d205451cae"
+    }
+  ]
+}
