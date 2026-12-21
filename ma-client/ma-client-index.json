@@ -1,18 +1,24 @@
 {
   "schema": 1,
   "channel": "stable",
-  "version": 1,
+  "version": 2,
   "key_id": "ma-2026-12",
-  "issued_at": 1797758028,
-  "expires_at": 1800350028,
-  "release": "0.1.0",
-  "notes": "Requires the x64 Visual C++ runtime and a separate game installation.",
+  "issued_at": 1797832950,
+  "expires_at": 1800424950,
+  "release": "0.1.1",
+  "notes": "MA Client starts with the graphics in your EQ folder. Additional map and graphics packs require command-line options in this version. Windows requires the x64 Visual C++ runtime. The Linux AppImage is available for testing and remains unsupported during development.",
   "assets": [
     {
       "target": "x86_64-pc-windows-msvc",
-      "name": "eq-client-v0.1.0-x86_64-pc-windows-msvc.exe",
-      "size": 132730880,
-      "sha256": "8d0110557d15eae3d3c6c4039e1b70e207ecaa899b80c6397861d4d205451cae"
+      "name": "eq-client-v0.1.1-x86_64-pc-windows-msvc.exe",
+      "size": 133097736,
+      "sha256": "d98180fc9de481e873e1918d83cffd99b520d48e34fb40309368e3fb6ff320ba"
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "name": "eq-client-v0.1.1-x86_64-unknown-linux-gnu.AppImage",
+      "size": 50633208,
+      "sha256": "0b72a6343845f16dc131f3747dd5815dbecabed3a0e548beb70271085184f8c4"
     }
   ]
 }
