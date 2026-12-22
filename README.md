@@ -11,7 +11,7 @@ only. No game content, installation media or signing secrets belong here.
 | [catalog.json](stable/catalog.json) | Torrent membership, filenames, descriptor SHA-256 values and info hashes |
 | [Torrent descriptors](stable/) | One per layer. The launcher retrieves the descriptors needed for an approved repair or for seeding. |
 | [MA Client release](ma-client/ma-client-index.json) | Supported release, platform, size and SHA-256 of the executable hosted in the client repository |
-| [Resource index](resources/index.json) and [signature](resources/index.sig) | Titanium archive, Windows, Linux and macOS P99 Login Proxy packages, and managed P99 scan exclusions |
+| [Resource index](resources/index.json) and [signature](resources/index.sig) | Titanium archive, P99 Login Proxy for Windows, Linux and macOS, optional NinjaLooter for Windows and Linux, and managed P99 scan exclusions |
 
 ## Updating the data
 
