@@ -3,11 +3,6 @@
 !/.gitignore
 !/README.md
 !/stable/
-!/stable/index.json
-!/stable/index.sig
-!/stable/manifest.json
-!/stable/catalog.json
-!/stable/*.torrent
 !/stable/v1/
 !/stable/v1/index.json
 !/stable/v1/index.sig
