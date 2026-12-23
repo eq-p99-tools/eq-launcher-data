@@ -21,6 +21,16 @@ SHA-256 and extraction paths in sync. If installed files change, regenerate
 the affected layer metadata and match the resulting catalog to the manifest.
 Unchanged layers retain their descriptors and swarms.
 
+Starting with stable v9, use EQ Launcher v0.1.0-rc.14 or newer.
+Set `order` and `default` on expansion components to control the initial
+checklist. List graphics files once under `graphics/packs/<id>/`. The
+`legacy-<id>` component declares which stock layers Titanium may override.
+Keep the original hashes in those stock layers for verification and restore.
+
+The required `p99.disable` array identifies stock zone files to back up
+without replacing during P99 setup. Use an empty array for no conflicts.
+This is separate from the resource index's scan exclusions.
+
 Follow the [signing and verification procedure](https://github.com/eq-p99-tools/eq-launcher/blob/main/tools/DATA_RELEASES.md).
 Prepare a higher signed version before expiry, even for renewals or
 rollbacks. Publish the verified files in one commit to `main`. Git history
