@@ -1,0 +1,96 @@
+name: Renew launcher indexes
+on:
+  schedule:
+    - cron: '37 9 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Verify signing keys without writing any files
+        type: boolean
+        default: true
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.verify.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test tools/renew.test.mjs
+      - id: verify
+        run: node tools/renew.mjs --check
+
+  renew:
+    needs: check
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'schedule' && needs.check.outputs.due == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: catalog-renewal
+    concurrency: launcher-index-renewal
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify signer identities and renew due indexes
+        env:
+          DATA_SIGNING_KEY: ${{ secrets.DATA_SIGNING_KEY }}
+          MA_SIGNING_KEY: ${{ secrets.MA_SIGNING_KEY }}
+          RESOURCES_SIGNING_KEY: ${{ secrets.RESOURCES_SIGNING_KEY }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          if [[ "$CHECK_ONLY" == true ]]; then
+            node tools/renew.mjs --check-keys
+          else
+            node tools/renew.mjs --renew
+          fi
+      - name: Verify and commit only renewed indexes
+        if: ${{ !inputs.check_only }}
+        run: |
+          node tools/renew.mjs --check
+          git add -- stable/v1/index.{json,sig} resources/index.{json,sig} ma-client/ma-client-index.{json,sig}
+          git diff --exit-code
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Renew signed launcher indexes'
+          fi
+      - name: Publish only if main has not moved
+        if: ${{ !inputs.check_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
+          fi
+
+  alert:
+    needs: [check, renew]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Report missed renewal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='Launcher index renewal needs attention'
+          issue=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number,title --jq '.[] | select(.title == "Launcher index renewal needs attention") | .number' | head -1)
+          body="Check the signed launcher indexes before expiry. [Failed run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" -R "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
