@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "channel": "stable",
-  "version": 2,
+  "version": 3,
   "key_id": "ma-2026-12",
-  "issued_at": 1797832950,
-  "expires_at": 1800424950,
+  "issued_at": 1798079847,
+  "expires_at": 1800671847,
   "release": "0.1.1",
   "notes": "MA Client starts with the graphics in your EQ folder. Additional map and graphics packs require command-line options in this version. Windows requires the x64 Visual C++ runtime. The Linux AppImage is available for testing and remains unsupported during development.",
   "assets": [
@@ -20,5 +20,6 @@
       "size": 50633208,
       "sha256": "0b72a6343845f16dc131f3747dd5815dbecabed3a0e548beb70271085184f8c4"
     }
-  ]
+  ],
+  "enabled": false
 }
