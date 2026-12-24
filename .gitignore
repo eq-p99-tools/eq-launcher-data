@@ -15,3 +15,9 @@
 !/resources/
 !/resources/index.json
 !/resources/index.sig
+!/.github/
+!/.github/workflows/
+!/.github/workflows/renew.yml
+!/tools/
+!/tools/renew.mjs
+!/tools/renew.test.mjs

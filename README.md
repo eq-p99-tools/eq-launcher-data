@@ -62,6 +62,29 @@ Verify the package and installed executable digests against the reviewed
 release assets. A draft asset URL becomes publicly usable only after
 the corresponding GitHub release is published.
 
+## Automatic renewal
+
+[Renew launcher indexes](.github/workflows/renew.yml) checks all three signatures,
+the manifest, catalog and torrent hashes on Mondays and Thursdays at 09:37 UTC.
+When a list has 10 days or less left, the job increments its version, updates
+its issue and expiry times for another 30 days, and signs the result. The
+download choices, hashes, release versions and availability flags stay unchanged.
+All changes land in one commit. A concurrent update to main stops the push.
+
+The main-only `catalog-renewal` environment holds the three Ed25519 seeds
+as base64 secrets. Only the signing step receives them. Pull requests run
+the read-only checks with public keys. To rotate a key, coordinate the
+public pin in the launcher and verifier before replacing the matching secret.
+
+Use **Run workflow** on main with **Verify signing keys** checked to test
+the environment without writing. Uncheck it to retry a due renewal.
+Scheduled failures open or update an issue. If an index has expired or
+verification fails, review the data and publish a corrected signed revision
+using the release procedure above. The job refuses to extend invalid data.
+
+Run `node --test tools/renew.test.mjs` and `node tools/renew.mjs --check`
+from the repository root to test locally without keys.
+
 The P99 rules use zero-based, half-open ranges of sorted lowercase active
 stock paths. The launcher checks the path list digest before applying the
 ranges. Generate them offline with the launcher's EQLite tool and a clean
