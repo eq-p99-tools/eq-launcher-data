@@ -19,5 +19,12 @@
 !/.github/workflows/
 !/.github/workflows/renew.yml
 !/tools/
+!/tools/sections.mjs
+!/stable/v2/
+!/stable/v2/index.json
+!/stable/v2/index.sig
+!/stable/v2/manifest.json
+!/stable/v2/catalog.json
+!/stable/v2/*.torrent
 !/tools/renew.mjs
 !/tools/renew.test.mjs

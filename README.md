@@ -91,3 +91,30 @@ ranges. Generate them offline with the launcher's EQLite tool and a clean
 inventory. They exclude files from verification without deleting them.
 P99 patch files and selected packs stay in scope.
 Signing a pack list cannot authorize a client executable.
+
+## Stage both formats offline
+
+Keep stable/v1 for released launchers indefinitely. Bootstrap a draft from
+the current inventory once. After that, edit only the v2 input and stage
+both outputs into a new directory.
+
+    node tools/sections.mjs import stable/v1 ../first-draft
+    node tools/sections.mjs stage ../first-draft/v2 ../unsigned
+    node --test tools/renew.test.mjs
+
+Array order is display order. All components including dependencies have
+types. Each selectable ID belongs to one section. IDs are permanent.
+Unknown fields fail publication checks. Require a capability for any future
+restriction older v2 readers cannot interpret. The v1 projection omits
+unsupported components, their dependents and affected layers. Keep one
+component per torrent layer. Both catalogs reference byte-identical torrents.
+
+Validate both unsigned directories with the matching launcher data_release
+tool before signing. Both index envelopes use schema 1. Use channel stable
+for v1 and stable-v2 for v2 with separate increasing versions (first v2 at
+least 10). Publish both complete directories together only after approval.
+Renewal detects stable/v2 once present, verifies both directories and renews
+both indexes in one commit when either is due. A partial v2 directory fails.
+
+MA Client and utility sources stay independent. The existing P99 ZIP trust
+boundary still includes server files such as dsetup.dll.

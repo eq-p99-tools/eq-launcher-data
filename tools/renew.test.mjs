@@ -58,3 +58,66 @@ test('all signed file references must match before renewal', () => {
     files[name] = files[name].slice(0, -1);
   }
 });
+
+import { activeLists, v2 } from './renew.mjs';
+import { migrate, exportV1, validate, parseInput } from './sections.mjs';
+import { readFileSync } from 'node:fs';
+
+test('v2 is optional until staged, then pinned to stable-v2 and renewed', () => {
+  assert(!activeLists(()=>false).includes(v2));
+  assert(activeLists(()=>true).includes(v2));
+  const channel = [v2[0],...list.slice(1)];
+  const bytes = Buffer.from(JSON.stringify({...index,channel:'stable-v2'})+'\n');
+  const sig = sign(null,bytes,privateKey);
+  assert.throws(()=>inspect(list,bytes,sig,now));
+  const result = inspect(channel,bytes,sig,now).renew(secret,true);
+  const updated = inspect(channel,result.json,result.sig,now);
+  assert.equal(updated.doc.channel,'stable-v2');
+  assert.equal(updated.doc.version,index.version+1);
+  const files = {'stable/v2/manifest.json':'{}','stable/v2/catalog.json':'{"layers":[]}'};
+  const hash = s=>createHash('sha256').update(s).digest('hex');
+  verifyFiles({...updated.doc,manifest_sha256:hash('{}'),catalog_sha256:hash('{"layers":[]}')},p=>files[p]);
+});
+
+const original = ['manifest','catalog'].map(n=>JSON.parse(readFileSync('stable/v1/'+n+'.json')));
+test('current v1 content and layer order survive export',()=>{
+  const exported=exportV1(...migrate(...original));
+  const expected=structuredClone(original);
+  // Omitted false is the documented schema-1 default.
+  for(const c of expected[0].components) if(c.graphics===false) delete c.graphics;
+  assert.deepEqual(exported,expected);
+});
+test('future type and transitive dependents never leak into v1',()=>{
+  const [d,c]=migrate(...original);
+  d.components.push({id:'future',type:'later'},{id:'mid',type:'content',requires:['future']});
+  d.components.find(c=>c.id==='brewalls').requires=['mid'];
+  const [m,l]=exportV1(d,c);
+  for(const name of ['future','mid','brewalls']){
+    assert(!m.components.some(c=>c.id===name));
+    assert(!m.profiles.some(p=>p.optional.includes(name)));
+    assert(!m.files.some(f=>f.component===name));
+    assert(!l.layers.some(l=>l.files.some(f=>f.component===name)));
+  }
+});
+test('ambiguous membership, unreviewed restrictions and executable paths fail publication',()=>{
+  for(const change of [
+    d=>d.components.push({id:'KUNARK',type:'content'}),
+    d=>d.sections[1].entries.push('brewalls'),
+    d=>d.sections[1].entries.push('missing'),
+    d=>d.sections[1].entries.shift(),
+    d=>d.sections[2].when[0].region='unknown',
+    d=>d.components[0].new_restriction=true,
+    d=>d.items[0].source='malicious',
+    d=>d.files[0].path='../oops',
+    d=>d.components[0].package={}
+  ]) {
+    const [m,c]=migrate(...original);
+    change(m);
+    assert.throws(()=>validate(m,c));
+  }
+});
+
+test('duplicate keys are caught before normalization',()=>{
+  assert.throws(()=>parseInput('{"p":{"enabled":false,"enabl\\u0065d":true}}'));
+  assert.deepEqual(parseInput('{"label":"{one}: two"}'),{label:'{one}: two'});
+});

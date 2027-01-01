@@ -1,7 +1,8 @@
-// No packages or network access. Only the three index/signature pairs can change.
+// No packages or network access. Only the registered index/signature pairs can change.
+import { exportV1, parseInput } from './sections.mjs';
 import assert from 'node:assert/strict';
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
-import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const DAY = 86400;
@@ -15,6 +16,12 @@ export const lists = [
     'a703433bd6f24b80f33cb49ad4999b123111aae1565feaa1007a6d42816d2df7'],
 ];
 
+export const v2 = ['stable/v2/index', ...lists[0].slice(1)];
+// Before first publication the entire directory is absent. A partial publication fails.
+export function activeLists(exists = existsSync) {
+  return exists('stable/v2') ? [...lists, v2] : lists;
+}
+
 function read(path) {
   assert(lstatSync(path).isFile(), 'Expected a regular file');
   return readFileSync(path);
@@ -22,7 +29,7 @@ function read(path) {
 
 export function verifyFiles(index, load = read) {
   const checked = (name, digest) => {
-    const bytes = load('stable/v1/' + name);
+    const bytes = load((index.channel === 'stable-v2' ? 'stable/v2/' : 'stable/v1/') + name);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, 'Data digest mismatch');
     return bytes;
   };
@@ -55,7 +62,7 @@ export function inspect(list, bytes, signature, now) {
   const pub = publicKey(hex);
   assert(verify(null, bytes, pub, signature), path + ' signature failed');
   const doc = JSON.parse(bytes);
-  assert(doc.schema === 1 && doc.key_id === id && doc.channel === 'stable');
+  assert(doc.schema === 1 && doc.key_id === id && doc.channel === (path === v2[0] ? 'stable-v2' : 'stable'));
   assert(Number.isSafeInteger(doc.version) && doc.version > 0 && Number.isSafeInteger(doc.version + 1));
   assert(Number.isSafeInteger(doc.issued_at) && Number.isSafeInteger(doc.expires_at));
   assert(doc.issued_at <= now && now < doc.expires_at, path + ' outside validity period');
@@ -84,11 +91,22 @@ function main(mode) {
   assert(['--check', '--check-keys', '--renew'].includes(mode));
   const now = Math.floor(Date.now() / 1000);
   const changes = [];
+  if (existsSync('stable/v2')) {
+    const pair = v => ['manifest','catalog'].map(name =>
+      parseInput(read('stable/'+v+'/'+name+'.json').toString('utf8')));
+    assert.deepEqual(exportV1(...pair('v2')),pair('v1'),'v1 must be generated from v2');
+  }
   let due = false;
-  for (const list of lists) {
+  const checked = activeLists().map(list => {
+    const [path] = list;
+    return [list, inspect(list, read(path + '.json'), read(path + '.sig'), now)];
+  });
+  // Renew both signed data envelopes together, even if their first dates differed.
+  const renewData = checked.some(([list, record]) => list[2] === 'DATA_SIGNING_KEY' && record.due);
+  for (const [list, current] of checked) {
     const [path, , variable] = list;
-    const current = inspect(list, read(path + '.json'), read(path + '.sig'), now);
-    if (path === 'stable/v1/index') verifyFiles(current.doc);
+    if (variable === 'DATA_SIGNING_KEY' && renewData) current.due = true;
+    if (path === lists[0][0] || path === v2[0]) verifyFiles(current.doc);
     const { version, expires_at } = current.doc;
     console.log(path, 'v' + version, 'expires', new Date(expires_at * 1000).toISOString());
     due ||= current.due;
