@@ -118,3 +118,9 @@ both indexes in one commit when either is due. A partial v2 directory fails.
 
 MA Client and utility sources stay independent. The existing P99 ZIP trust
 boundary still includes server files such as dsetup.dll.
+
+Publication and PR checks require an exact v1 projection. Scheduled renewal
+uses --check-renewal before and after signing. A projection mismatch raises
+a workflow warning while signatures, dates and file hashes remain mandatory.
+Pack rows must keep maps and graphics separate and resolve to a single
+choice with a stock label on Titanium.

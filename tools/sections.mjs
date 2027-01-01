@@ -80,8 +80,40 @@ function checkRow(item) {
   for (const rule of item.when??[]) {
     // Extend this allowlist with a required capability for every future restriction.
     checkFields(rule,['client','profile','maps_protected','hidden','choice','stock','hint']);
+    if ('choice' in rule) assert(['one','one_or_none','many'].includes(rule.choice));
+    if ('stock' in rule) assert(typeof rule.stock === 'string' && rule.stock.trim(), 'Missing stock label');
     for (const name of ['client','profile']) if (name in rule) assert(idOK(rule[name]));
     for (const name of ['maps_protected','hidden']) if (name in rule) assert.equal(typeof rule[name],'boolean');
+  }
+}
+// Resolve the same ordered rules as the launcher. A later match can undo
+// a previous choice, so checking for the mere presence of a rule is unsafe.
+function checkChoices(row, items, profiles) {
+  const roles = new Set(row.entries.map(id => items.get(id).type));
+  const packs = roles.has('map_pack') || roles.has('graphics_pack');
+  if (packs) {
+    assert.equal(roles.size, 1, 'Map and graphics packs need separate sections');
+    assert.equal(row.page ?? 'files', 'files');
+  }
+  // The play row always chooses a real client and has no stock radio.
+  if (row.page === 'play') return;
+  for (const profile of profiles) {
+    for (const client of ['none', 'titanium', 'ma']) {
+      for (const protectedMaps of client === 'ma' ? [false, true] : [false]) {
+        let { choice, stock } = row;
+        for (const rule of row.when ?? []) {
+          if (rule.client !== undefined && rule.client !== client) continue;
+          if (rule.profile !== undefined && rule.profile !== profile.id) continue;
+          if (rule.maps_protected !== undefined && rule.maps_protected !== protectedMaps) continue;
+          choice = rule.choice ?? choice;
+          stock = rule.stock ?? stock;
+        }
+        if (packs && client === 'titanium')
+          assert.equal(choice, 'one', 'Titanium needs a pack switch');
+        if (choice === 'one')
+          assert(typeof stock === 'string' && stock.trim(), 'Missing stock label');
+      }
+    }
   }
 }
 export function validate(doc,catalog) {
@@ -107,6 +139,7 @@ export function validate(doc,catalog) {
       assert(items.has(id) && !listed.has(id),'Unknown or repeated entry '+id);
       listed.add(id);
     }
+    checkChoices(s,items,doc.profiles);
     if ([s,...s.when??[]].some(r=>r.choice?.startsWith('one')))
       assert(s.entries.filter(id=>items.get(id).default).length<=1);
   }

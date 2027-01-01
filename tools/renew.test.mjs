@@ -59,7 +59,7 @@ test('all signed file references must match before renewal', () => {
   }
 });
 
-import { activeLists, v2 } from './renew.mjs';
+import { activeLists, v2, checkProjection } from './renew.mjs';
 import { migrate, exportV1, validate, parseInput } from './sections.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -120,4 +120,31 @@ test('ambiguous membership, unreviewed restrictions and executable paths fail pu
 test('duplicate keys are caught before normalization',()=>{
   assert.throws(()=>parseInput('{"p":{"enabled":false,"enabl\\u0065d":true}}'));
   assert.deepEqual(parseInput('{"label":"{one}: two"}'),{label:'{one}: two'});
+});
+
+test('projection drift blocks publishing but leaves signed renewal available with a warning', () => {
+  const v2pair = migrate(...original);
+  const pair = version => version === 'v2' ? v2pair : [{}, {}];
+  assert.throws(() => checkProjection('--check', pair), /generated/);
+  for (const mode of ['--check-renewal', '--renew']) {
+    const warnings = [];
+    checkProjection(mode, pair, message => warnings.push(message));
+    assert.match(warnings[0], /^::warning::/);
+  }
+  const { json, sig } = fixture().renew(secret, true);
+  assert.equal(inspect(list, json, sig, now).doc.version, 43);
+});
+
+test('pack sections require distinct Titanium switches with stock labels', () => {
+  const [doc, catalog] = migrate(...original);
+  const maps = doc.sections.find(s => s.id === 'map-packs');
+  const graphics = doc.sections.find(s => s.id === 'graphics');
+  delete maps.when[0].stock;
+  assert.throws(() => validate(doc, catalog), /stock label/);
+  maps.when[0].stock = 'Stock maps';
+  graphics.when.push({client:'titanium', choice:'many'});
+  assert.throws(() => validate(doc, catalog), /Titanium/);
+  graphics.when.pop();
+  maps.entries.push(graphics.entries.pop());
+  assert.throws(() => validate(doc, catalog), /separate sections/);
 });

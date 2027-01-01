@@ -23,9 +23,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: node --test tools/renew.test.mjs
+      - if: github.event_name == 'pull_request'
+        run: node --test tools/renew.test.mjs
       - id: verify
-        run: node tools/renew.mjs --check
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            node tools/renew.mjs --check
+          else
+            node tools/renew.mjs --check-renewal
+          fi
 
   renew:
     needs: check
@@ -58,7 +64,7 @@ jobs:
       - name: Verify and commit only renewed indexes
         if: ${{ !inputs.check_only }}
         run: |
-          node tools/renew.mjs --check
+          node tools/renew.mjs --check-renewal
           git add -- stable/v1/index.{json,sig} resources/index.{json,sig} ma-client/ma-client-index.{json,sig}
           if [[ -d stable/v2 ]]; then git add -- stable/v2/index.{json,sig}; fi
           git diff --exit-code

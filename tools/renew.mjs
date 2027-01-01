@@ -1,6 +1,7 @@
 // No packages or network access. Only the registered index/signature pairs can change.
 import { exportV1, parseInput } from './sections.mjs';
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -87,14 +88,25 @@ export function inspect(list, bytes, signature, now) {
   };
 }
 
+// Drift is a publishing error, never authority to change the signed payload.
+// Signature, channel, lifetime and file validation are mandatory in every mode.
+export function checkProjection(mode, pair, warn = console.warn) {
+  try {
+    assert(isDeepStrictEqual(exportV1(...pair('v2')), pair('v1')), 'v1 must be generated from v2');
+  } catch (error) {
+    if (mode === '--check') throw error;
+    warn('::warning::Cannot reproduce v1 from v2. Check the publication before the next data change. Renewal retains the signed files.');
+  }
+}
+
 function main(mode) {
-  assert(['--check', '--check-keys', '--renew'].includes(mode));
+  assert(['--check', '--check-renewal', '--check-keys', '--renew'].includes(mode));
   const now = Math.floor(Date.now() / 1000);
   const changes = [];
   if (existsSync('stable/v2')) {
     const pair = v => ['manifest','catalog'].map(name =>
       parseInput(read('stable/'+v+'/'+name+'.json').toString('utf8')));
-    assert.deepEqual(exportV1(...pair('v2')),pair('v1'),'v1 must be generated from v2');
+    checkProjection(mode, pair);
   }
   let due = false;
   const checked = activeLists().map(list => {
@@ -110,7 +122,7 @@ function main(mode) {
     const { version, expires_at } = current.doc;
     console.log(path, 'v' + version, 'expires', new Date(expires_at * 1000).toISOString());
     due ||= current.due;
-    if (mode === '--check') continue;
+    if (mode === '--check' || mode === '--check-renewal') continue;
     const updated = current.renew(process.env[variable], mode === '--renew');
     if (updated) {
       inspect(list, updated.json, updated.sig, now);
