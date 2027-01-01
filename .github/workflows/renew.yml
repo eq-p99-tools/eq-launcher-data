@@ -23,15 +23,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: github.event_name == 'pull_request'
-        run: node --test tools/renew.test.mjs
+      - run: node --test tools/renew.test.mjs
       - id: verify
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            node tools/renew.mjs --check
-          else
-            node tools/renew.mjs --check-renewal
-          fi
+        if: github.event_name != 'pull_request' || hashFiles('stable/v2/**') != ''
+        run: node tools/renew.mjs --check
 
   renew:
     needs: check
@@ -64,9 +59,8 @@ jobs:
       - name: Verify and commit only renewed indexes
         if: ${{ !inputs.check_only }}
         run: |
-          node tools/renew.mjs --check-renewal
-          git add -- stable/v1/index.{json,sig} resources/index.{json,sig} ma-client/ma-client-index.{json,sig}
-          if [[ -d stable/v2 ]]; then git add -- stable/v2/index.{json,sig}; fi
+          node tools/renew.mjs --check
+          git add -- stable/v2/index.{json,sig} resources/index.{json,sig} ma-client/ma-client-index.{json,sig}
           git diff --exit-code
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
