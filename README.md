@@ -25,9 +25,12 @@ Only the schema 2 manifest and catalog in `stable/v2/` are published for
 the new launcher. Use the launcher's `data_release` tool to validate the
 complete directory before signing the schema 1 index on channel `stable-v2`.
 Keep at least version 10 and increase the number for every change.
-Deploy this workflow with the first approved publication. Remove the old
-folder at cutover. Earlier test launchers require a manual upgrade for
-downloads. Installed games remain usable.
+Deploy this workflow with the first approved v2 publication. While testers
+upgrade manually, keep [v1](stable/v1/index.json) on channel `stable` and
+renew both directories independently. Each uses its own catalog and version.
+After the new launcher is released and checked, remove v1, its renewal entry,
+tests specific to the overlap and workflow staging paths together. That ends
+pack downloads for old test launchers. Installed games remain usable.
 
 Cursor sources use a single `files` entry per cursor. Keep the artist's page
 when mirroring a file. The published cursors [Yellow](https://www.rw-designer.com/cursor-detail/243231)
@@ -66,7 +69,7 @@ the corresponding GitHub release is published.
 
 ## Automatic renewal
 
-[Renew launcher indexes](.github/workflows/renew.yml) checks all three signatures,
+[Renew launcher indexes](.github/workflows/renew.yml) checks all four signatures,
 the manifest, catalog and torrent hashes on Mondays and Thursdays at 09:37 UTC.
 When a list has 10 days or less left, the job increments its version, updates
 its issue and expiry times for another 30 days, and signs the result. The

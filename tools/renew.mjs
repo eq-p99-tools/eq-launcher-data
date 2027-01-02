@@ -1,4 +1,4 @@
-// No packages or network access. Only the three index/signature pairs can change.
+// No packages or network access. Only the four index/signature pairs can change.
 import assert from 'node:assert/strict';
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 export const DAY = 86400;
 // Public Ed25519 pins from eq-install's data, resources and ma_update modules.
 export const lists = [
+  ['stable/v1/index', 'data-2026-12', 'DATA_SIGNING_KEY',
+    '5d75553e7a697dea26818eab8b9628f1ee9c153b705df662a0adc64ff55187f5'],
   ['stable/v2/index', 'data-2026-12', 'DATA_SIGNING_KEY',
     '5d75553e7a697dea26818eab8b9628f1ee9c153b705df662a0adc64ff55187f5'],
   ['resources/index', 'resources-2026-12', 'RESOURCES_SIGNING_KEY',
@@ -20,9 +22,9 @@ function read(path) {
   return readFileSync(path);
 }
 
-export function verifyFiles(index, load = read) {
+export function verifyFiles(directory, index, load = read) {
   const checked = (name, digest) => {
-    const bytes = load('stable/v2/' + name);
+    const bytes = load(directory + '/' + name);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, 'Data digest mismatch');
     return bytes;
   };
@@ -80,25 +82,29 @@ export function inspect(list, bytes, signature, now) {
   };
 }
 
-function main(mode) {
+export function planRenewals(mode, now, entries, load, env) {
   assert(['--check', '--check-keys', '--renew'].includes(mode));
-  const now = Math.floor(Date.now() / 1000);
   const changes = [];
   let due = false;
-  for (const list of lists) {
+  for (const list of entries) {
     const [path, , variable] = list;
-    const current = inspect(list, read(path + '.json'), read(path + '.sig'), now);
-    if (path === 'stable/v2/index') verifyFiles(current.doc);
+    const current = inspect(list, load(path + '.json'), load(path + '.sig'), now);
+    if (path.startsWith('stable/')) verifyFiles(path.slice(0, path.lastIndexOf('/')), current.doc, load);
     const { version, expires_at } = current.doc;
     console.log(path, 'v' + version, 'expires', new Date(expires_at * 1000).toISOString());
     due ||= current.due;
     if (mode === '--check') continue;
-    const updated = current.renew(process.env[variable], mode === '--renew');
+    const updated = current.renew(env[variable], mode === '--renew');
     if (updated) {
       inspect(list, updated.json, updated.sig, now);
       changes.push([path, updated]);
     }
   }
+  return { changes, due };
+}
+
+function main(mode) {
+  const { changes, due } = planRenewals(mode, Math.floor(Date.now() / 1000), lists, read, process.env);
   for (const [path, { json, sig }] of changes) {
     writeFileSync(path + '.json', json);
     writeFileSync(path + '.sig', sig);
