@@ -60,7 +60,7 @@ test('all signed file references must match before renewal', () => {
 });
 
 // Exercise the job's four-list planner using only a generated key.
-function overlap(due, swap) {
+function overlap(due, swap, damaged) {
   const files = new Map();
   const entries = lists.map(([path, id, variable]) => [path, id, variable, pin]);
   const env = {};
@@ -86,6 +86,7 @@ function overlap(due, swap) {
     files.set(path + '.json', bytes);
     files.set(path + '.sig', sign(null, bytes, privateKey));
   }
+  if (damaged) files.set(damaged, 'damaged');
   return planRenewals('--renew', now, entries, path => files.get(path), env);
 }
 
@@ -107,3 +108,11 @@ for (const directory of ['stable/v1', 'stable/v2']) {
     assert.throws(() => overlap([], directory), assert.AssertionError);
   });
 }
+
+test('a damaged data file in either directory stops every renewal', () => {
+  for (const directory of ['stable/v1', 'stable/v2']) {
+    for (const name of ['manifest.json', 'catalog.json', 'a.torrent']) {
+      assert.throws(() => overlap([], undefined, directory + '/' + name), /Data digest mismatch/);
+    }
+  }
+});
