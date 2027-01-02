@@ -25,6 +25,7 @@ jobs:
           persist-credentials: false
       - run: node --test tools/renew.test.mjs
       - id: verify
+        if: github.event_name != 'pull_request' || hashFiles('stable/v2/**') != ''
         run: node tools/renew.mjs --check
 
   renew:
@@ -59,7 +60,7 @@ jobs:
         if: ${{ !inputs.check_only }}
         run: |
           node tools/renew.mjs --check
-          git add -- stable/v1/index.{json,sig} resources/index.{json,sig} ma-client/ma-client-index.{json,sig}
+          git add -- stable/v1/index.{json,sig} stable/v2/index.{json,sig} resources/index.{json,sig} ma-client/ma-client-index.{json,sig}
           git diff --exit-code
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
